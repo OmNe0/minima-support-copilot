@@ -1,0 +1,30 @@
+{
+  "name": "minima-support-copilot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RAG support assistant for the Minima blockchain: cited, streaming answers from the docs.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "ingest": "tsx src/ingest/index.ts",
+    "search": "tsx src/search-cli.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2",
+    "pg": "8.23.1",
+    "pgvector": "0.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}
