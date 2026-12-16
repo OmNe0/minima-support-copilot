@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { MODEL, answerQuestion } from "./answer.js";
 import { loadConfig } from "./config.js";
-import { connect } from "./db.js";
+import { checkIndex, connect } from "./db.js";
 import { LocalEmbedder } from "./ingest/embed.js";
 import { retrieve } from "./retrieve.js";
 import { buildServer } from "./server.js";
@@ -31,6 +31,7 @@ async function main(): Promise<void> {
 
   const db = await connect(config.databaseUrl);
   const embedder = new LocalEmbedder(config.modelCacheDir);
+  await checkIndex(db, embedder.model);
   await embedder.embedQuery("warm up"); // load the model now, not during the first question
 
   const app = buildServer({

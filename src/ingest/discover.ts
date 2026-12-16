@@ -11,6 +11,8 @@ const SKIP_DIRS = new Set([
   "vendor",
   ".next",
   "coverage",
+  // Translated copies. Search works across languages, so they only crowd out other pages.
+  "i18n",
 ]);
 
 const EXTENSIONS = [".md", ".mdx"];

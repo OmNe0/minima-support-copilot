@@ -30,11 +30,16 @@ describe("chunkMarkdown", () => {
     expect(doc.chunks[0]!.content).toContain("# not a heading");
   });
 
-  it("strips YAML front matter", () => {
-    const md = `---\ntitle: x\nsidebar: 2\n---\n# Real title\n\n${filler("body")}`;
-    const doc = chunkMarkdown(md, "t");
-    expect(doc.title).toBe("Real title");
+  it("strips YAML front matter and takes the page title from it", () => {
+    const md = `---\ntitle: "Backup your wallet"\nsidebar: 2\n---\n## Steps\n\n${filler("body")}`;
+    const doc = chunkMarkdown(md, "backup-your-wallet");
+    expect(doc.title).toBe("Backup your wallet");
     expect(doc.chunks[0]!.content).not.toContain("sidebar");
+  });
+
+  it("uses the H1 when front matter has no title", () => {
+    const md = `---\nsidebar: 2\n---\n# Real title\n\n${filler("body")}`;
+    expect(chunkMarkdown(md, "t").title).toBe("Real title");
   });
 
   it("cleans links and emphasis out of headings", () => {

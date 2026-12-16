@@ -1,4 +1,4 @@
-import { type Db, type SearchHit, searchChunks } from "./db.js";
+import { type Db, type PageChunk, type SearchHit, pageChunks, searchChunks } from "./db.js";
 import type { Embedder } from "./ingest/embed.js";
 
 export interface SelectOptions {
@@ -11,12 +11,12 @@ export interface SelectOptions {
 }
 
 /**
- * minScore was measured, not guessed. Over 19 test questions, unrelated ones (recipes, sport)
- * peaked at 0.56 and the weakest relevant one, asked in French, at 0.62. Near misses such as
- * "how do I stake ETH?" reach 0.71, so no cut-off removes them: the prompt has to say "not covered".
- * These numbers belong to bge-small-en-v1.5. Measure again if the model changes.
+ * minScore was measured with `npm run eval:retrieval`, not guessed. The best match scored at least
+ * 0.811 for all 56 relevant questions, and between 0.737 and 0.831 for 10 unrelated ones. The ranges
+ * overlap, so this only stops the clearly unrelated half; for the rest, the prompt makes Claude say
+ * the docs don't cover it. The number belongs to multilingual-e5-small: measure again if it changes.
  */
-export const DEFAULT_SELECT: SelectOptions = { limit: 8, perDocument: 2, minScore: 0.57 };
+export const DEFAULT_SELECT: SelectOptions = { limit: 8, perDocument: 2, minScore: 0.79 };
 
 /** Candidates fetched before the per-document cap is applied. */
 const CANDIDATES = 40;
@@ -49,6 +49,35 @@ export function selectHits(hits: SearchHit[], options: SelectOptions = DEFAULT_S
   return selected;
 }
 
+/** How many of the best-matching pages may be sent whole. */
+const FULL_PAGES = 2;
+/** Pages longer than this stay as fragments, which keeps the prompt small. */
+const FULL_PAGE_CHARS = 8000;
+
+/**
+ * Replaces the fragments of the best pages with the whole page, if it is short. The passage that
+ * looks most like a question is often a page's introduction, while the steps that answer it sit
+ * further down and score lower.
+ */
+export async function expandTopPages(
+  hits: SearchHit[],
+  loadPage: (source: string, path: string) => Promise<PageChunk[]>,
+): Promise<SearchHit[]> {
+  const key = (h: PageChunk) => `${h.source}:${h.path}`;
+  const top = [...new Map(hits.map((h) => [key(h), h])).values()].slice(0, FULL_PAGES);
+
+  const expanded: SearchHit[] = [];
+  const done = new Set<string>();
+  for (const hit of top) {
+    const page = await loadPage(hit.source, hit.path);
+    if (page.reduce((sum, c) => sum + c.content.length, 0) > FULL_PAGE_CHARS) continue;
+    const best = Math.max(...hits.filter((h) => key(h) === key(hit)).map((h) => h.score));
+    expanded.push(...page.map((c) => ({ ...c, score: best })));
+    done.add(key(hit));
+  }
+  return [...expanded, ...hits.filter((h) => !done.has(key(h)))];
+}
+
 export async function retrieve(
   db: Db,
   embedder: Embedder,
@@ -56,5 +85,6 @@ export async function retrieve(
   options: SelectOptions = DEFAULT_SELECT,
 ): Promise<SearchHit[]> {
   const embedding = await embedder.embedQuery(question);
-  return selectHits(await searchChunks(db, embedding, CANDIDATES), options);
+  const hits = selectHits(await searchChunks(db, embedding, CANDIDATES), options);
+  return expandTopPages(hits, (source, path) => pageChunks(db, source, path));
 }

@@ -1,4 +1,4 @@
--- Runs once, the first time the database container starts.
+-- Safe to run again. Runs when the database is first created and at the start of every ingest.
 CREATE EXTENSION IF NOT EXISTS vector;
 
 -- One row per source file. sha256 lets ingest skip files that have not changed.
@@ -12,7 +12,11 @@ CREATE TABLE IF NOT EXISTS documents (
   UNIQUE (source, path)
 );
 
--- One row per chunk. 384 dimensions = bge-small-en-v1.5.
+-- Vectors from different models can't be compared, so each document records which model made its own.
+-- Ingest re-embeds documents made by another model.
+ALTER TABLE documents ADD COLUMN IF NOT EXISTS model TEXT NOT NULL DEFAULT 'Xenova/bge-small-en-v1.5';
+
+-- One row per chunk. 384 dimensions = multilingual-e5-small.
 CREATE TABLE IF NOT EXISTS chunks (
   id           BIGSERIAL PRIMARY KEY,
   document_id  BIGINT  NOT NULL REFERENCES documents(id) ON DELETE CASCADE,

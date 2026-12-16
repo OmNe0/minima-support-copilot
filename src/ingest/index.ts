@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 import { loadConfig } from "../config.js";
-import { connect, counts, deleteMissing, replaceDocument, storedHashes } from "../db.js";
+import { connect, counts, deleteMissing, migrate, replaceDocument, storedHashes } from "../db.js";
 import { chunkMarkdown, embeddingText } from "./chunk.js";
 import { discoverMarkdown } from "./discover.js";
 import { LocalEmbedder } from "./embed.js";
@@ -21,6 +21,7 @@ async function main(): Promise<void> {
 
   const config = loadConfig();
   const db = await connect(config.databaseUrl);
+  await migrate(db);
   const embedder = new LocalEmbedder(config.modelCacheDir);
   const started = Date.now();
   let processed = 0;
@@ -29,7 +30,7 @@ async function main(): Promise<void> {
   try {
     for (const source of config.sources) {
       const paths = await discoverMarkdown(source.root);
-      const known = args.force ? new Map<string, string>() : await storedHashes(db, source.name);
+      const known = args.force ? new Map<string, string>() : await storedHashes(db, source.name, embedder.model);
 
       // Hash every file; only new or edited ones need re-embedding.
       const changed: { path: string; text: string; sha256: string }[] = [];
@@ -57,7 +58,7 @@ async function main(): Promise<void> {
 
         await replaceDocument(
           db,
-          { source: source.name, path: file.path, title, sha256: file.sha256 },
+          { source: source.name, path: file.path, title, sha256: file.sha256, model: embedder.model },
           chunks.map((c, i) => ({ ...c, embedding: embeddings[i]! })),
         );
         processed += 1;

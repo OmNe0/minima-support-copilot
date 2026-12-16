@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import pg from "pg";
 import pgvector from "pgvector/pg";
 
@@ -17,11 +18,29 @@ export async function connect(databaseUrl: string): Promise<Db> {
   return pool;
 }
 
-/** path -> sha256 for every stored document of one source. */
-export async function storedHashes(db: Db, source: string): Promise<Map<string, string>> {
+/** Creates missing tables and columns. */
+export async function migrate(db: Db): Promise<void> {
+  await db.query(await readFile(new URL("../db/schema.sql", import.meta.url), "utf8"));
+}
+
+/** Throws unless every document was embedded by this model: a mixed index returns nonsense. */
+export async function checkIndex(db: Db, model: string): Promise<void> {
+  const { rows } = await db.query<{ total: number; stale: number }>(
+    `SELECT count(*)::int AS total, (count(*) FILTER (WHERE model <> $1))::int AS stale FROM documents`,
+    [model],
+  );
+  const { total, stale } = rows[0]!;
+  if (total === 0) throw new Error("The index is empty. Run: npm run ingest");
+  if (stale > 0) {
+    throw new Error(`${stale} of ${total} documents were embedded by another model. Run: npm run ingest`);
+  }
+}
+
+/** path -> sha256 for the stored documents of one source that were embedded by this model. */
+export async function storedHashes(db: Db, source: string, model: string): Promise<Map<string, string>> {
   const { rows } = await db.query<{ path: string; sha256: string }>(
-    "SELECT path, sha256 FROM documents WHERE source = $1",
-    [source],
+    "SELECT path, sha256 FROM documents WHERE source = $1 AND model = $2",
+    [source, model],
   );
   return new Map(rows.map((r) => [r.path, r.sha256]));
 }
@@ -35,19 +54,20 @@ export interface StoredChunk {
 /** Replaces one document and all its chunks in a single transaction. */
 export async function replaceDocument(
   db: Db,
-  doc: { source: string; path: string; title: string; sha256: string },
+  doc: { source: string; path: string; title: string; sha256: string; model: string },
   chunks: StoredChunk[],
 ): Promise<void> {
   const client = await db.connect();
   try {
     await client.query("BEGIN");
     const { rows } = await client.query<{ id: string }>(
-      `INSERT INTO documents (source, path, title, sha256)
-       VALUES ($1, $2, $3, $4)
+      `INSERT INTO documents (source, path, title, sha256, model)
+       VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (source, path)
-       DO UPDATE SET title = EXCLUDED.title, sha256 = EXCLUDED.sha256, updated_at = now()
+       DO UPDATE SET title = EXCLUDED.title, sha256 = EXCLUDED.sha256,
+                     model = EXCLUDED.model, updated_at = now()
        RETURNING id`,
-      [doc.source, doc.path, doc.title, doc.sha256],
+      [doc.source, doc.path, doc.title, doc.sha256, doc.model],
     );
     const documentId = rows[0]!.id;
     await client.query("DELETE FROM chunks WHERE document_id = $1", [documentId]);
@@ -105,6 +125,20 @@ export async function searchChunks(db: Db, queryEmbedding: number[], limit = 5):
     [pgvector.toSql(queryEmbedding), limit],
   );
   return rows.map((r) => ({ ...r, score: Number(r.score) }));
+}
+
+export type PageChunk = Omit<SearchHit, "score">;
+
+/** Every chunk of one document, in reading order. */
+export async function pageChunks(db: Db, source: string, path: string): Promise<PageChunk[]> {
+  const { rows } = await db.query<PageChunk>(
+    `SELECT d.source, d.path, d.title, c.heading, c.content
+       FROM chunks c JOIN documents d ON d.id = c.document_id
+      WHERE d.source = $1 AND d.path = $2
+      ORDER BY c.idx`,
+    [source, path],
+  );
+  return rows;
 }
 
 export async function counts(db: Db): Promise<{ documents: number; chunks: number }> {

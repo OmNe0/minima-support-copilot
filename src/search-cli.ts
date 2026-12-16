@@ -1,5 +1,5 @@
 import { loadConfig } from "./config.js";
-import { connect, searchChunks } from "./db.js";
+import { checkIndex, connect, searchChunks } from "./db.js";
 import { LocalEmbedder } from "./ingest/embed.js";
 
 // Usage: npm run search -- "how do I back up my node?"
@@ -15,6 +15,7 @@ async function main(): Promise<void> {
   const db = await connect(config.databaseUrl);
   try {
     const embedder = new LocalEmbedder(config.modelCacheDir);
+    await checkIndex(db, embedder.model);
     const hits = await searchChunks(db, await embedder.embedQuery(query), 5);
     for (const [i, hit] of hits.entries()) {
       const where = hit.heading ? `${hit.title} > ${hit.heading}` : hit.title;

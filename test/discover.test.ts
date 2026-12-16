@@ -16,6 +16,7 @@ beforeAll(async () => {
     "docs/notes.txt": "not markdown",
     "docs/empty.md": "",
     "node_modules/pkg/README.md": "# dependency",
+    "docs/i18n/zh/guide.md": "# translated",
     "graphify-out/report.md": "# generated",
     ".git/info.md": "# git",
     "big.md": "x".repeat(MAX_FILE_BYTES + 1),

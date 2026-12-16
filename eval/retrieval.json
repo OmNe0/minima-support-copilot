@@ -1,0 +1,128 @@
+{
+  "relevant": [
+    {
+      "topic": "back up a node",
+      "expect": ["backup-your-wallet", "restore-backup", "node-operations", "meg-setup"],
+      "en": "How do I back up my node?",
+      "fr": "Comment sauvegarder mon nœud ?",
+      "es": "¿Cómo hago una copia de seguridad de mi nodo?",
+      "pt": "Como faço backup do meu nó?"
+    },
+    {
+      "topic": "resync a stuck node",
+      "expect": ["chain-resync", "recovery-options", "check-node-status", "log-messages", "node-operations"],
+      "en": "My node is stuck and won't sync with the chain",
+      "fr": "Mon nœud est bloqué et ne se synchronise plus avec la chaîne",
+      "es": "Mi nodo está atascado y no se sincroniza con la cadena",
+      "pt": "Meu nó travou e não sincroniza com a rede"
+    },
+    {
+      "topic": "restore from a seed phrase",
+      "expect": ["import-seed-phrase", "recovery-options", "node-operations"],
+      "en": "How do I restore my wallet from my seed phrase?",
+      "fr": "Comment restaurer mon portefeuille avec ma phrase de récupération ?",
+      "es": "¿Cómo restauro mi billetera con mi frase semilla?",
+      "pt": "Como restauro minha carteira com a minha frase-semente?"
+    },
+    {
+      "topic": "keep a seed phrase safe",
+      "expect": ["secure-your-seedphrase"],
+      "en": "Where can I find my seed phrase and how should I store it?",
+      "fr": "Où trouver ma phrase de récupération et comment la conserver ?",
+      "es": "¿Dónde encuentro mi frase semilla y cómo debo guardarla?",
+      "pt": "Onde encontro minha frase-semente e como devo guardá-la?"
+    },
+    {
+      "topic": "lock the wallet",
+      "expect": ["lock-your-wallet"],
+      "en": "How do I lock my wallet with a password?",
+      "fr": "Comment verrouiller mon portefeuille avec un mot de passe ?",
+      "es": "¿Cómo bloqueo mi billetera con una contraseña?",
+      "pt": "Como bloqueio minha carteira com uma senha?"
+    },
+    {
+      "topic": "install on Android",
+      "expect": ["run-a-node/android", "runanode/android", "installing-minima", "android_mds"],
+      "en": "How do I install Minima on my Android phone?",
+      "fr": "Comment installer Minima sur mon téléphone Android ?",
+      "es": "¿Cómo instalo Minima en mi teléfono Android?",
+      "pt": "Como instalo o Minima no meu celular Android?"
+    },
+    {
+      "topic": "run on a Linux server",
+      "expect": ["linux-vps", "linux_vps", "node-operations"],
+      "en": "How do I run a node on a Linux VPS?",
+      "fr": "Comment faire tourner un nœud sur un serveur VPS Linux ?",
+      "es": "¿Cómo ejecuto un nodo en un servidor VPS Linux?",
+      "pt": "Como rodo um nó em um servidor VPS Linux?"
+    },
+    {
+      "topic": "ports and firewall",
+      "expect": ["firewall-rules", "startup-parameters", "node-operations", "linux-vps", "parlons-node"],
+      "en": "Which ports do I need to open in my firewall?",
+      "fr": "Quels ports dois-je ouvrir dans mon pare-feu ?",
+      "es": "¿Qué puertos tengo que abrir en el cortafuegos?",
+      "pt": "Quais portas preciso abrir no firewall?"
+    },
+    {
+      "topic": "total supply",
+      "expect": ["tokenomics"],
+      "en": "What is the maximum supply of Minima coins?",
+      "fr": "Combien de pièces Minima existera-t-il au maximum ?",
+      "es": "¿Cuál es el suministro máximo de monedas Minima?",
+      "pt": "Qual é o fornecimento máximo de moedas Minima?"
+    },
+    {
+      "topic": "what Maxima is",
+      "expect": ["maxima-about", "maxima-faq", "glossary", "network-overview", "minimawhitepaper/maxima", "learn/maxima"],
+      "en": "What is Maxima used for?",
+      "fr": "À quoi sert Maxima ?",
+      "es": "¿Para qué sirve Maxima?",
+      "pt": "Para que serve o Maxima?"
+    },
+    {
+      "topic": "create a token",
+      "expect": ["create_token", "development/tokens", "terminal-commands", "coloured-coins", "spanish2", "tokens"],
+      "en": "How do I create my own token?",
+      "fr": "Comment créer mon propre jeton ?",
+      "es": "¿Cómo creo mi propio token?",
+      "pt": "Como crio o meu próprio token?"
+    },
+    {
+      "topic": "quantum security",
+      "expect": ["quantum", "keys-signatures"],
+      "en": "Is Minima safe against quantum computers?",
+      "fr": "Minima résiste-t-il aux ordinateurs quantiques ?",
+      "es": "¿Minima es resistente a los ordenadores cuánticos?",
+      "pt": "O Minima é seguro contra computadores quânticos?"
+    },
+    {
+      "topic": "cold storage",
+      "expect": ["cold-storage"],
+      "en": "How do I keep my coins offline in cold storage?",
+      "fr": "Comment garder mes pièces hors ligne, en stockage à froid ?",
+      "es": "¿Cómo guardo mis monedas sin conexión, en almacenamiento en frío?",
+      "pt": "Como guardo minhas moedas offline, em armazenamento a frio?"
+    },
+    {
+      "topic": "write a time lock contract",
+      "expect": ["time-lock", "timelock", "slowcash", "future-cash", "futurecash", "kissvm", "contracts-", "flashcash", "vestr"],
+      "en": "How do I write a contract that locks coins until a date?",
+      "fr": "Comment écrire un contrat qui bloque des pièces jusqu'à une date ?",
+      "es": "¿Cómo escribo un contrato que bloquee monedas hasta una fecha?",
+      "pt": "Como escrevo um contrato que trava moedas até uma data?"
+    }
+  ],
+  "unrelated": [
+    "What is the best pizza recipe in Naples?",
+    "Who won the 2022 world cup?",
+    "Write me a poem about the sea",
+    "How do I grow tomatoes on a balcony?",
+    "Quelle est la capitale de l'Australie ?",
+    "Comment faire une pâte à crêpes ?",
+    "¿Quién ganó el mundial de 2022?",
+    "¿Cómo se cocina una paella?",
+    "Qual é a melhor praia do Rio de Janeiro?",
+    "Como faço um bolo de chocolate?"
+  ]
+}

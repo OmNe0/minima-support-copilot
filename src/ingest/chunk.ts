@@ -20,12 +20,17 @@ export interface ChunkOptions {
 const HEADING = /^(#{1,6})\s+(.+?)\s*#*\s*$/;
 const FENCE = /^\s*(```|~~~)/;
 
-function stripFrontMatter(text: string): string {
-  if (!text.startsWith("---")) return text;
+/** Splits off YAML front matter, keeping its `title`: docs sites put the page title there. */
+function splitFrontMatter(text: string): { title: string; body: string } {
+  if (!text.startsWith("---\n")) return { title: "", body: text };
   const end = text.indexOf("\n---", 3);
-  if (end === -1) return text;
+  if (end === -1) return { title: "", body: text };
   const after = text.indexOf("\n", end + 4);
-  return after === -1 ? "" : text.slice(after + 1);
+  const raw = /^title:[ \t]*(.+?)[ \t]*$/m.exec(text.slice(4, end))?.[1] ?? "";
+  return {
+    title: raw.replace(/^(["'])(.*)\1$/, "$2").trim(),
+    body: after === -1 ? "" : text.slice(after + 1),
+  };
 }
 
 function cleanHeading(raw: string): string {
@@ -91,10 +96,10 @@ export function chunkMarkdown(
   const maxChars = options.maxChars ?? 1500;
   const minWordChars = options.minWordChars ?? 40;
 
-  const body = stripFrontMatter(markdown.replace(/\r\n?/g, "\n"));
+  const { title: pageTitle, body } = splitFrontMatter(markdown.replace(/\r\n?/g, "\n"));
   const lines = body.split("\n");
 
-  let title = "";
+  let title = pageTitle;
   const stack: { level: number; text: string }[] = [];
   const sections: { heading: string; lines: string[] }[] = [{ heading: "", lines: [] }];
   let inFence = false;

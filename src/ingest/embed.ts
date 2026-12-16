@@ -8,14 +8,16 @@ export interface Embedder {
 }
 
 /**
- * Runs bge-small-en-v1.5 locally (ONNX, CPU): no API key, no account, and no document text
- * leaves the machine. The model files (~130 MB) download once into cacheDir.
+ * Runs multilingual-e5-small locally (ONNX, CPU): no API key, no account, and no document text
+ * leaves the machine. It places the same meaning close together across about 100 languages, so a
+ * French question finds an English page. The model (~470 MB) downloads once into cacheDir.
  */
 export class LocalEmbedder implements Embedder {
-  readonly model = "Xenova/bge-small-en-v1.5";
+  readonly model = "Xenova/multilingual-e5-small";
   readonly dims = 384;
-  // bge models expect this instruction in front of queries, but not in front of documents.
-  private static readonly QUERY_PREFIX = "Represent this sentence for searching relevant passages: ";
+  // e5 models are trained with these labels in front of every text and search badly without them.
+  private static readonly QUERY_PREFIX = "query: ";
+  private static readonly DOCUMENT_PREFIX = "passage: ";
 
   private extractor?: ReturnType<typeof this.load>;
 
@@ -29,7 +31,7 @@ export class LocalEmbedder implements Embedder {
   private async run(texts: string[]): Promise<number[][]> {
     this.extractor ??= this.load();
     const extract = await this.extractor;
-    const output = await extract(texts, { pooling: "cls", normalize: true });
+    const output = await extract(texts, { pooling: "mean", normalize: true });
     const vectors = output.tolist() as number[][];
     for (const v of vectors) {
       if (v.length !== this.dims) throw new Error(`Expected ${this.dims} dimensions, got ${v.length}`);
@@ -38,7 +40,7 @@ export class LocalEmbedder implements Embedder {
   }
 
   embedDocuments(texts: string[]): Promise<number[][]> {
-    return this.run(texts);
+    return this.run(texts.map((text) => LocalEmbedder.DOCUMENT_PREFIX + text));
   }
 
   async embedQuery(text: string): Promise<number[]> {
