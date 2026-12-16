@@ -4,13 +4,13 @@ A support assistant for the [Minima](https://minima.global) blockchain. It answe
 the Minima docs and repositories, streams the answer, and cites the sources it used. When the docs
 don't cover a question, it says so instead of guessing.
 
-**Status:** milestone 1 of 5 done: the retrieval index.
+**Status:** milestone 2 of 5 done: the `/ask` API answers real questions with cited sources.
 
 | # | Milestone | State |
 |---|---|---|
 | 1 | Ingest: chunk the markdown, embed it, store it in Postgres + pgvector | done |
-| 2 | `/ask` API: retrieve the best chunks, stream a cited answer from Claude | next |
-| 3 | React chat UI with sources and thumbs up/down feedback | |
+| 2 | `/ask` API: retrieve the best chunks, stream a cited answer from Claude | done |
+| 3 | React chat UI with sources and thumbs up/down feedback | next |
 | 4 | Eval suite of real support questions, run in GitHub Actions | |
 | 5 | Deploy, demo GIF | |
 
@@ -19,7 +19,7 @@ don't cover a question, it says so instead of guessing.
 ```
 markdown files ──discover──> chunk by heading ──embed (bge-small, local)──> Postgres + pgvector
                                                                                  │
-question ──embed──> nearest chunks (cosine, HNSW index) ──> Claude (cited answer) ┘   (milestone 2)
+question ──embed──> nearest chunks (cosine, HNSW index) ──> Claude (cited answer) ┘
 ```
 
 - **Discover** (`src/ingest/discover.ts`): walks each source folder for `.md` / `.mdx`, skipping
@@ -34,6 +34,33 @@ question ──embed──> nearest chunks (cosine, HNSW index) ──> Claude (
 - **Store** (`src/db.ts`, `db/schema.sql`): one row per document (with a SHA-256 of its text) and
   one per chunk, with an HNSW index for cosine search. Re-running ingest only re-embeds files that
   changed and deletes documents whose files are gone; each document is replaced in one transaction.
+- **Retrieve** (`src/retrieve.ts`): takes the 40 nearest chunks and keeps the best 8, at most two
+  per document, without duplicates or matches below 0.57 similarity (a measured cut-off).
+- **Answer** (`src/answer.ts`): sends each chunk to Claude Opus 5.5 as a citable search result, so
+  citations come from the API rather than from text the model typed. If nothing relevant was found,
+  it says so without calling the model.
+- **Serve** (`src/server.ts`): Fastify, streaming Server-Sent Events. It stops generating when the
+  reader disconnects, and never sends internal error details to the client.
+
+## The API
+
+`POST /ask` with `{"question": "..."}` (3 to 1,000 characters) replies with a stream of events:
+
+| Event | Data |
+|---|---|
+| `text` | `{text}`: the next piece of the answer |
+| `citation` | `{source: {n, title, heading, source, path}, quote}`: supports the text just before it |
+| `done` | `{outcome, usage}`: `answered`, `no_sources`, `refused` or `truncated` |
+| `error` | `{code, message}`: safe to show to the user |
+
+`GET /health` returns 200 when the database answers, 503 when it doesn't.
+
+## Known limits
+
+- The embedding model is English-only. Questions in other languages often miss
+  the right page: in a live test, the backup question found the guide in English but not in French.
+- No rate limit yet, so the server listens on localhost only.
+- Each question stands alone; there is no conversation memory.
 
 ## Run it
 
@@ -47,16 +74,27 @@ npm run ingest              # first run downloads the embedding model (~130 MB)
 npm run search -- "how do I back up my node?"
 ```
 
+To run the API, sign in to the Claude API once with `ant auth login`
+(`brew install anthropics/tap/ant`), or put an `ANTHROPIC_API_KEY` in `.env`. Then:
+
+```bash
+npm run dev
+curl -N localhost:8787/ask -H 'content-type: application/json' -d '{"question":"How do I back up my node?"}'
+```
+
+Keep the project out of iCloud-synced folders such as Desktop: macOS moves `node_modules` files to
+the cloud and every command then waits for downloads.
+
 `npm run ingest -- --limit 5` embeds only five files (a quick trial); `--force` re-embeds everything.
 
 ## Tests
 
 ```bash
-npm test          # Vitest: chunking, discovery, config parsing
+npm test          # Vitest: no database, network or API key needed
 npm run typecheck
 ```
 
 ## Stack
 
-TypeScript · Node.js · PostgreSQL + pgvector · Transformers.js (ONNX) · Docker Compose · Vitest.
-Coming next: Claude API (`@anthropic-ai/sdk`), React + Vite, Playwright, GitHub Actions.
+TypeScript · Node.js · Fastify · Claude API (`@anthropic-ai/sdk`) · PostgreSQL + pgvector · Transformers.js (ONNX) · Docker Compose · Vitest.
+Coming next: React + Vite, Playwright, GitHub Actions.

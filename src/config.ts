@@ -9,6 +9,7 @@ export interface Config {
   databaseUrl: string;
   sources: Source[];
   modelCacheDir: string;
+  port: number;
 }
 
 /** Parses "name=/path,name2=/path2" into sources. Exported for tests. */
@@ -38,9 +39,13 @@ export function loadConfig(): Config {
     if (!existsSync(s.root)) throw new Error(`Source "${s.name}" folder does not exist: ${s.root}`);
   }
 
+  const port = Number(process.env.PORT ?? 8787);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("PORT must be 1-65535");
+
   return {
     databaseUrl,
     sources,
     modelCacheDir: process.env.MODEL_CACHE_DIR ?? ".cache/models",
+    port,
   };
 }
